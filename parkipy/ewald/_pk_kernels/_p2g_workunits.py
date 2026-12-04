@@ -542,6 +542,10 @@ def p2g_hybrid_fp32(
     s_cell_z: int = (s_cell % num_cells12) % num_cells[2]
     cell_off: int = cell_chunk * cell_chunk_size
     s_off: int = nz_cell * cell_size + cell_off
+    # The last team can have fewer slots than the scratch allocation.
+    chunk_count: int = cell_size - cell_off
+    if chunk_count > cell_chunk_size:
+        chunk_count = cell_chunk_size
     # declare shared memory array
     shmem_w: pk.ScratchView3D[pk.float] = pk.ScratchView3D(
         team_member.team_scratch(0), cell_chunk_size, window_P, 3
@@ -618,7 +622,7 @@ def p2g_hybrid_fp32(
                 shmem_w[ii][r][1] = _basic_kaiser_poly_p2_fp32(d_y, r)
                 shmem_w[ii][r][2] = _basic_kaiser_poly_p2_fp32(d_z, r)
 
-    pk.parallel_for(pk.TeamThreadRange(team_member, cell_chunk_size), source_loop)
+    pk.parallel_for(pk.TeamThreadRange(team_member, chunk_count), source_loop)
     team_member.team_barrier()
 
     def target_loop(ll: int):
@@ -652,11 +656,7 @@ def p2g_hybrid_fp32(
         if t_x >= H_shape[0] or t_y >= H_shape[1] or t_z >= H_shape[2]:
             return
         pot: List[pk.float] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-        _range_bound: int = (cell_chunk_size + cell_off) < cell_size
-        _range: int = (_range_bound) * cell_chunk_size + (not _range_bound) * (
-            cell_size - cell_off
-        )
-        for ii in range(_range):
+        for ii in range(chunk_count):
             # TODO: simplify this integer arithmatic
             bin_x: int = t_x - shmem_a[ii][0]
             bin_x += (bin_x < 0) * H_shape[0]
@@ -808,6 +808,10 @@ def p2g_hybrid_sans_normals_fp32(
     s_cell_z: int = (s_cell % num_cells12) % num_cells[2]
     cell_off: int = cell_chunk * cell_chunk_size
     s_off: int = nz_cell * cell_size + cell_off
+    # The last team can have fewer slots than the scratch allocation.
+    chunk_count: int = cell_size - cell_off
+    if chunk_count > cell_chunk_size:
+        chunk_count = cell_chunk_size
     # declare shared memory array
     shmem_w: pk.ScratchView3D[pk.float] = pk.ScratchView3D(
         team_member.team_scratch(0), cell_chunk_size, window_P, 3
@@ -882,7 +886,7 @@ def p2g_hybrid_sans_normals_fp32(
                 shmem_w[ii][r][1] = _basic_kaiser_poly_p2_fp32(d_y, r)
                 shmem_w[ii][r][2] = _basic_kaiser_poly_p2_fp32(d_z, r)
 
-    pk.parallel_for(pk.TeamThreadRange(team_member, cell_chunk_size), source_loop)
+    pk.parallel_for(pk.TeamThreadRange(team_member, chunk_count), source_loop)
     team_member.team_barrier()
 
     def target_loop(ll: int):
@@ -916,11 +920,7 @@ def p2g_hybrid_sans_normals_fp32(
         if t_x >= H_shape[0] or t_y >= H_shape[1] or t_z >= H_shape[2]:
             return
         pot: List[pk.float] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-        _range_bound: int = (cell_chunk_size + cell_off) < cell_size
-        _range: int = (_range_bound) * cell_chunk_size + (not _range_bound) * (
-            cell_size - cell_off
-        )
-        for ii in range(_range):
+        for ii in range(chunk_count):
             # TODO: simplify this integer arithmatic
             bin_x: int = t_x - shmem_a[ii][0]
             bin_x += (bin_x < 0) * H_shape[0]
@@ -2517,6 +2517,10 @@ def p2g_hybrid_fp64(
     s_cell_z: int = (s_cell % num_cells12) % num_cells[2]
     cell_off: int = cell_chunk * cell_chunk_size
     s_off: int = nz_cell * cell_size + cell_off
+    # The last team can have fewer slots than the scratch allocation.
+    chunk_count: int = cell_size - cell_off
+    if chunk_count > cell_chunk_size:
+        chunk_count = cell_chunk_size
     # declare shared memory array
     shmem_w: pk.ScratchView3D[pk.double] = pk.ScratchView3D(
         team_member.team_scratch(0), cell_chunk_size, window_P, 3
@@ -2593,7 +2597,7 @@ def p2g_hybrid_fp64(
                 shmem_w[ii][r][1] = _basic_kaiser_poly_p2_fp64(d_y, r)
                 shmem_w[ii][r][2] = _basic_kaiser_poly_p2_fp64(d_z, r)
 
-    pk.parallel_for(pk.TeamThreadRange(team_member, cell_chunk_size), source_loop)
+    pk.parallel_for(pk.TeamThreadRange(team_member, chunk_count), source_loop)
     team_member.team_barrier()
 
     def target_loop(ll: int):
@@ -2627,11 +2631,7 @@ def p2g_hybrid_fp64(
         if t_x >= H_shape[0] or t_y >= H_shape[1] or t_z >= H_shape[2]:
             return
         pot: List[pk.double] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-        _range_bound: int = (cell_chunk_size + cell_off) < cell_size
-        _range: int = (_range_bound) * cell_chunk_size + (not _range_bound) * (
-            cell_size - cell_off
-        )
-        for ii in range(_range):
+        for ii in range(chunk_count):
             # TODO: simplify this integer arithmatic
             bin_x: int = t_x - shmem_a[ii][0]
             bin_x += (bin_x < 0) * H_shape[0]
@@ -2783,6 +2783,10 @@ def p2g_hybrid_sans_normals_fp64(
     s_cell_z: int = (s_cell % num_cells12) % num_cells[2]
     cell_off: int = cell_chunk * cell_chunk_size
     s_off: int = nz_cell * cell_size + cell_off
+    # The last team can have fewer slots than the scratch allocation.
+    chunk_count: int = cell_size - cell_off
+    if chunk_count > cell_chunk_size:
+        chunk_count = cell_chunk_size
     # declare shared memory array
     shmem_w: pk.ScratchView3D[pk.double] = pk.ScratchView3D(
         team_member.team_scratch(0), cell_chunk_size, window_P, 3
@@ -2857,7 +2861,7 @@ def p2g_hybrid_sans_normals_fp64(
                 shmem_w[ii][r][1] = _basic_kaiser_poly_p2_fp64(d_y, r)
                 shmem_w[ii][r][2] = _basic_kaiser_poly_p2_fp64(d_z, r)
 
-    pk.parallel_for(pk.TeamThreadRange(team_member, cell_chunk_size), source_loop)
+    pk.parallel_for(pk.TeamThreadRange(team_member, chunk_count), source_loop)
     team_member.team_barrier()
 
     def target_loop(ll: int):
@@ -2891,11 +2895,7 @@ def p2g_hybrid_sans_normals_fp64(
         if t_x >= H_shape[0] or t_y >= H_shape[1] or t_z >= H_shape[2]:
             return
         pot: List[pk.double] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-        _range_bound: int = (cell_chunk_size + cell_off) < cell_size
-        _range: int = (_range_bound) * cell_chunk_size + (not _range_bound) * (
-            cell_size - cell_off
-        )
-        for ii in range(_range):
+        for ii in range(chunk_count):
             # TODO: simplify this integer arithmatic
             bin_x: int = t_x - shmem_a[ii][0]
             bin_x += (bin_x < 0) * H_shape[0]
